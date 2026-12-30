@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#173f35">
+<meta name="description" content="حاسبة يوساب للتسعير">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<title>حاسبة يوساب للتسعير</title>
+<style>
+:root{font-family:Tahoma,Arial,sans-serif;color:#18231f;background:#f3f6f4;font-synthesis:none}
+*{box-sizing:border-box}body{margin:0;padding:16px 14px 40px;max-width:760px;margin-inline:auto}
+header{background:#173f35;color:white;border-radius:20px;padding:20px 18px;margin-bottom:14px}
+h1{font-size:22px;margin:0 0 7px}header p{margin:0;color:#d9e9e2;font-size:13px}
+.card{background:white;border:1px solid #e1e9e4;border-radius:17px;padding:15px;margin:12px 0;box-shadow:0 4px 16px #173f3508}
+h2{font-size:17px;margin:0 0 13px}.field{display:flex;flex-direction:column;gap:6px;margin:10px 0}
+label{font-size:13px;color:#53645b}input,select{width:100%;border:1px solid #ccd9d1;border-radius:11px;padding:12px;font:inherit;font-size:15px;background:#fff;color:#18231f}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button{border:0;border-radius:11px;padding:12px 14px;font:inherit;font-weight:700;cursor:pointer}
+.primary{background:#17664d;color:white}.soft{background:#eaf3ee;color:#17543f}.danger{background:#fff0ef;color:#a3322b}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.actions button{flex:1}
+.item{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(78px,.8fr) auto;gap:8px;align-items:center;margin:8px 0}
+.item input{padding:10px;font-size:14px}.item button{padding:10px}
+.result{background:#173f35;color:white;border-radius:16px;padding:16px;margin-top:12px}
+.result .big{font-size:29px;font-weight:800;margin:5px 0 12px}
+.line{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid #ffffff22;font-size:14px}
+.line:last-child{border:0}.muted{font-size:12px;color:#64766c;line-height:1.6}
+.pill{display:inline-block;background:#e5f3eb;color:#15543e;border-radius:30px;padding:5px 9px;font-size:12px}
+hr{border:0;border-top:1px solid #e7eee9;margin:14px 0}
+@media(max-width:420px){.row{grid-template-columns:1fr 1fr}.item{grid-template-columns:minmax(0,1fr) 80px 42px}}
+</style>
+</head>
+<body>
+<header><h1>حاسبة يوساب للتسعير</h1><p>احسب تكلفة المنتج والمصنعية والمكسب والخصم بسهولة</p></header>
+
+<section class="card">
+<h2>الأصناف والتكاليف</h2>
+<div id="items"></div>
+<div class="actions"><button class="soft" id="add">＋ إضافة صنف</button><button class="soft" id="resetItems">استعادة الأصناف الافتراضية</button></div>
+<p class="muted">اكتب اسم كل خامة وسعرها. تقدر تضيف أو تعدّل أو تحذف أي صنف، والتكلفة بتتجمع تلقائياً.</p>
+</section>
+
+<section class="card">
+<h2>إعدادات التسعير</h2>
+<div class="row">
+<div class="field"><label for="labor">المصنعية الثابتة (جنيه)</label><input id="labor" type="number" min="0" step="1" value="100"></div>
+<div class="field"><label for="profit">نسبة المكسب (%)</label><input id="profit" type="number" min="0" step="0.1" value="65"></div>
+<div class="field"><label for="discount">خصم العميل (%)</label><input id="discount" type="number" min="0" max="100" step="0.1" value="10"></div>
+<div class="field"><label for="rounding">تقريب سعر البيع</label><select id="rounding"><option value="1">بدون تقريب</option><option value="5">لأقرب 5 جنيه</option><option value="10" selected>لأقرب 10 جنيه</option><option value="50">لأقرب 50 جنيه</option></select></div>
+</div>
+</section>
+
+<section class="card">
+<h2>نتيجة التسعير</h2>
+<div class="result">
+<div class="line"><span>إجمالي الخامات</span><strong id="materials">0 ج</strong></div>
+<div class="line"><span>المصنعية</span><strong id="laborOut">0 ج</strong></div>
+<div class="line"><span>التكلفة قبل المكسب</span><strong id="base">0 ج</strong></div>
+<div class="line"><span>قيمة المكسب قبل الخصم</span><strong id="profitOut">0 ج</strong></div>
+<div class="line"><span>سعر البيع قبل الخصم</span><strong id="listPrice">0 ج</strong></div>
+<div class="line"><span>قيمة الخصم</span><strong id="discountOut">0 ج</strong></div>
+<div class="big" id="finalPrice">0 جنيه</div>
+<div class="line"><span>المكسب بعد الخصم</span><strong id="netProfit">0 ج</strong></div>
+<div class="line"><span>أقل سعر بدون خسارة</span><strong id="minimum">0 ج</strong></div>
+</div>
+<div class="actions"><button class="primary" id="share">مشاركة السعر</button><button class="soft" id="copy">نسخ تفاصيل التسعير</button></div>
+<p class="muted" id="warning"></p>
+</section>
+<p class="muted">البيانات بتتحفظ على نفس المتصفح والجهاز. لو مسحت بيانات المتصفح ممكن تفقد الأصناف المحفوظة؛ احتفظ بنسخة من تفاصيل الأسعار عند الحاجة.</p>
+<script>
+const defaults=[["الشجرة الصناعية",750],["القصريّة",20],["الجبس",50],["الظلط",20],["البوت",300]];
+const $=id=>document.getElementById(id);
+let items=JSON.parse(localStorage.getItem("yousabItems")||"null")||defaults.map(x=>({name:x[0],price:x[1]}));
+function money(n){return (Number.isFinite(n)?n:0).toLocaleString("ar-EG",{maximumFractionDigits:2})+" ج"}
+function save(){localStorage.setItem("yousabItems",JSON.stringify(items));render();calc()}
+function render(){
+ $("items").innerHTML="";
+ items.forEach((it,i)=>{
+  const div=document.createElement("div");div.className="item";
+  const name=document.createElement("input");name.value=it.name;name.setAttribute("aria-label","اسم الصنف");name.addEventListener("input",()=>{items[i].name=name.value;localStorage.setItem("yousabItems",JSON.stringify(items));calc()});
+  const price=document.createElement("input");price.type="number";price.min="0";price.step="0.01";price.value=it.price;price.setAttribute("aria-label","سعر الصنف");price.addEventListener("input",()=>{items[i].price=Math.max(0,Number(price.value)||0);localStorage.setItem("yousabItems",JSON.stringify(items));calc()});
+  const del=document.createElement("button");del.className="danger";del.textContent="×";del.title="حذف الصنف";del.onclick=()=>{items.splice(i,1);save()};
+  div.append(name,price,del);$("items").append(div);
+ });
+}
+function roundTo(n,step){return Math.ceil(n/step)*step}
+function calc(){
+ const materials=items.reduce((s,x)=>s+Math.max(0,Number(x.price)||0),0);
+ const labor=Math.max(0,Number($("labor").value)||0), pct=Math.max(0,Number($("profit").value)||0);
+ const disc=Math.min(100,Math.max(0,Number($("discount").value)||0)), step=Number($("rounding").value)||1;
+ const base=materials+labor, profit=base*pct/100, raw=base+profit, list=roundTo(raw,step);
+ const discount=list*disc/100, final=list-discount, net=final-base;
+ $("materials").textContent=money(materials);$("laborOut").textContent=money(labor);$("base").textContent=money(base);
+ $("profitOut").textContent=money(profit);$("listPrice").textContent=money(list);$("discountOut").textContent=money(discount);
+ $("finalPrice").textContent=money(final).replace(" ج"," جنيه");$("netProfit").textContent=money(net);$("minimum").textContent=money(base);
+ $("warning").textContent=net<0?"تنبيه: السعر بعد الخصم أقل من التكلفة والمصنعية، يعني فيه خسارة.":`المكسب المتبقي بعد الخصم: ${money(net)}.`;
+ return {materials,labor,base,profit,list,discount,final,net};
+}
+function details(){
+ const r=calc(), rows=items.map(x=>`${x.name}: ${money(Number(x.price)||0)}`).join("\n");
+ return `حاسبة يوساب للتسعير\n${rows}\nإجمالي الخامات: ${money(r.materials)}\nالمصنعية: ${money(r.labor)}\nالتكلفة: ${money(r.base)}\nسعر البيع قبل الخصم: ${money(r.list)}\nالخصم: ${$("discount").value}% (${money(r.discount)})\nالسعر بعد الخصم: ${money(r.final)}\nالمكسب بعد الخصم: ${money(r.net)}`;
+}
+$("add").onclick=()=>{items.push({name:"صنف جديد",price:0});save()};
+$("resetItems").onclick=()=>{if(confirm("استعادة الأصناف الافتراضية؟")){items=defaults.map(x=>({name:x[0],price:x[1]}));save()}};
+["labor","profit","discount","rounding"].forEach(id=>$(id).addEventListener("input",calc));
+$("copy").onclick=async()=>{try{await navigator.clipboard.writeText(details());$("copy").textContent="تم النسخ ✓";setTimeout(()=>$("copy").textContent="نسخ تفاصيل التسعير",1600)}catch(e){alert(details())}};
+$("share").onclick=async()=>{const txt=details();if(navigator.share){try{await navigator.share({title:"تفاصيل التسعير",text:txt})}catch(e){}}else{try{await navigator.clipboard.writeText(txt);alert("تم نسخ التفاصيل، تقدر تبعتها للعميل.")}catch(e){alert(txt)}}};
+render();calc();
+if("serviceWorker" in navigator && location.protocol.startsWith("http")){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}))}
+</script>
+</body></html>
